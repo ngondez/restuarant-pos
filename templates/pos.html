@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3">
+  <section class="col-lg-7">
+    <h5>Menu</h5>
+    <input id="productSearch" class="form-control form-control-sm mb-2" placeholder="Search menu items">
+    <div class="row g-2" id="menuGrid">
+      {% for p in products %}
+      {% set avail=recipe_availability.get(p.id,0) %}
+      <div class="col-6 col-md-4 menu-card-wrap">
+        <div class="card h-100 menu-card">
+          <div class="card-body d-flex flex-column">
+            <div class="small text-muted">{{ p.menu_group or p.category }} <span class="text-primary">Available: {{ '%.0f'|format(avail) }}</span></div>
+            <div class="fw-bold menu-name">{{ p.name }}</div>
+            <div class="small">KSh {{ '%.2f'|format(p.price_cents/100) }} / {{ p.unit }}</div>
+            <div class="input-group input-group-sm mt-auto pt-2">
+              <input type="number" min="0.01" step="0.01" value="1" class="form-control menu-qty" aria-label="Quantity for {{p.name}}">
+              <button type="button" class="btn btn-orange add-menu-item" data-product-id="{{p.id}}" data-name="{{p.name}}" data-price="{{p.price_cents}}" data-available="{{avail}}">Add</button>
+            </div>
+            {% if not recipe_ready.get(p.id,false) %}<div class="small text-danger mt-1">Recipe missing</div>{% elif avail <= 0 %}
+              {% set missing=recipe_missing.get(p.id,[]) %}
+              <button type="button" class="btn btn-link text-danger small text-start p-0 mt-1 ingredient-warning" data-missing='{{ missing|tojson }}' data-item="{{ p.name }}" data-bs-toggle="modal" data-bs-target="#missingIngredientsModal">Out of ingredients · Details</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="modal fade" id="missingIngredientsModal" tabindex="-1" aria-labelledby="missingIngredientsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="missingIngredientsTitle">Unavailable item</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><p id="missingIngredientsItem" class="fw-semibold mb-2"></p><p class="small text-muted">Insufficient stock for the recipe:</p><ul id="missingIngredientsList" class="mb-0"></ul></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+    </div></div>
+  </div>
+  <section class="col-lg-5">
+    <div class="d-flex align-items-center justify-content-between">
+      <h5 class="mb-0">Cart <span id="cartStatus" class="badge bg-success">Walk-in</span></h5>
+      <button type="button" id="clearCartBtn" class="btn btn-sm btn-outline-danger">Clear</button>
+    </div>
+    <div class="alert alert-info py-2 small mb-2" role="note">Cart entry is independent of stock. Ingredient availability is validated at checkout, so you can build or hold an order even while stock is being updated.</div>
+    <div class="table-responsive mt-2">
+      <table class="table table-sm align-middle" id="cartTable">
+        <thead><tr><th>Item</th><th>Qty</th><th>Each</th><th>Total</th><th></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><th colspan="3" class="text-end">Subtotal</th><th id="subtotal">KSh 0.00</th><th></th></tr>
+        <tr id="discountRow" style="display:none"><th colspan="3" class="text-end">Discount</th><th id="discountValue">KSh 0.00</th><th></th></tr>
+        <tr id="loyaltyDiscountRow" style="display:none"><th colspan="3" class="text-end">Loyalty Reward</th><th id="loyaltyDiscountValue">KSh 0.00</th><th></th></tr><tr><th colspan="3" class="text-end">Total</th><th id="totalDue">KSh 0.00</th><th></th></tr></tfoot>
+      </table>
+    </div>
+    {% if discount_rules %}<label class="form-label small">Discount / promotion</label><select id="discount_rule" class="form-select form-select-sm mb-2"><option value="">No discount</option>{% for rule in discount_rules %}<option value="{{rule.id}}">{{rule.name}} ({{rule.percent}}%)</option>{% endfor %}</select>{% endif %}
+    {% if loyalty_enabled %}<label class="form-label small">Loyalty customer</label><select id="customer_id" class="form-select form-select-sm mb-2"><option value="" data-points="0">Walk-in / no points</option>{% for customer in customers %}<option value="{{customer.id}}" data-points="{{customer.points}}">{{customer.name}} · {{customer.points}} pts</option>{% endfor %}</select><div class="form-check mb-2"><input id="redeem_reward" class="form-check-input" type="checkbox" disabled><label for="redeem_reward" class="form-check-label">Redeem {{reward_threshold}} points for KSh {{'%.2f'|format(reward_value_cents/100)}} off</label></div>{% endif %}
+    <label class="form-label small">Payment method</label>
+    <select id="payment_method" class="form-select form-select-sm mb-2"><option value="cash">Cash</option><option value="mpesa">M-Pesa (manual reference)</option></select>
+    <div id="mpesa_ref_box" class="mb-2" style="display:none"><input id="mpesa_ref" class="form-control form-control-sm" placeholder="M-Pesa transaction reference"></div>
+    <label class="form-label small">Cash received</label><input id="amount_given" type="number" min="0" step="0.01" class="form-control form-control-sm mb-2" placeholder="Amount tendered">
+    <label class="form-label small">Change</label><input id="change_due" class="form-control form-control-sm mb-3" readonly placeholder="KSh 0.00">
+    <button type="button" id="checkoutBtn" class="btn btn-orange w-100">Checkout & Print</button>
+    <hr>
+    <label class="form-label small">Table / order name</label><input id="table_number" class="form-control form-control-sm mb-2" placeholder="e.g. Table 2 or Takeaway">
+    <div class="d-flex gap-2 mb-2"><button type="button" id="switchTableBtn" class="btn btn-sm btn-outline-primary">Switch / Start Order</button><button type="button" id="walkinBtn" class="btn btn-sm btn-outline-dark">Walk-in</button><button type="button" id="saveHeldBtn" class="btn btn-sm btn-outline-success">Save Held Order</button><button type="button" id="showOrdersBtn" class="btn btn-sm btn-outline-secondary">Refresh Held Orders</button></div>
+    <ul id="openOrders" class="list-group small"></ul>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/cart_core.js') }}"></script>
+<script>
+(() => {
+  const missingModal = document.getElementById('missingIngredientsModal');
+  if (missingModal) missingModal.addEventListener('show.bs.modal', event => {
+    const trigger = event.relatedTarget;
+    if (!trigger) return;
+    document.getElementById('missingIngredientsItem').textContent = trigger.dataset.item || 'Menu item';
+    const list = document.getElementById('missingIngredientsList');
+    list.replaceChildren();
+    let rows = [];
+    try { rows = JSON.parse(trigger.dataset.missing || '[]'); } catch (_) { rows = []; }
+    rows.forEach(row => {
+      const li = document.createElement('li');
+      li.textContent = `${row.name}: available ${row.available} ${row.unit} (needs ${row.needed} ${row.unit} per serving)`;
+      list.appendChild(li);
+    });
+    if (!rows.length) {
+      const li = document.createElement('li'); li.textContent = 'Ingredient availability needs checking.'; list.appendChild(li);
+    }
+  });
+  const WALKIN = '__WALKIN__';
+  const carts = {[WALKIN]: []};
+  let currentTable = null;
+  let heldSaveQueue = Promise.resolve();
+  const $ = (id) => document.getElementById(String(id).replace(/^#/, ''));
+  const key = () => currentTable || WALKIN;
+  const money = (cents) => 'KSh ' + (Number(cents || 0)/100).toFixed(2);
+  const escapeText = (s) => String(s ?? '');
+  const rewardThreshold = {{ reward_threshold|default(100) }};
+  const rewardValueCents = {{ reward_value_cents|default(10000) }};
+  function selectedCustomerPoints(){ const select=$('customer_id'); return select && select.selectedOptions[0] ? Number(select.selectedOptions[0].dataset.points||0) : 0; }
+  function rewardEligible(){ return selectedCustomerPoints()>=rewardThreshold; }
+  function selectedDiscountPercent(){
+    const select=$('discount_rule'); if(!select || !select.value) return 0;
+    const opt=select.options[select.selectedIndex]; const match=opt.text.match(/\(([\d.]+)%\)/); return match ? Number(match[1]) : 0;
+  }
+  function totals(){
+    const items=carts[key()] || []; const subtotal=items.reduce((s,i)=>s+Math.round(i.qty*i.price_cents),0);
+    const discount=Math.min(subtotal,Math.round(subtotal*selectedDiscountPercent()/100));
+    const loyaltyDiscount=($('redeem_reward')?.checked && rewardEligible())?Math.min(subtotal-discount,rewardValueCents):0;
+    return {subtotal,discount,loyaltyDiscount,total:subtotal-discount-loyaltyDiscount};
+  }
+  function render(){
+    const tbody=$('#cartTable').querySelector('tbody'); tbody.replaceChildren();
+    (carts[key()] || []).forEach((it,index)=>{
+      const tr=document.createElement('tr');
+      const name=document.createElement('td'); name.textContent=escapeText(it.name); tr.append(name);
+      const qcell=document.createElement('td'); qcell.className='text-nowrap'; const minus=document.createElement('button'); minus.type='button'; minus.className='btn btn-sm btn-outline-secondary me-1 cart-step'; minus.textContent='−'; minus.dataset.index=index; minus.dataset.delta='-1'; const q=document.createElement('input'); q.type='number'; q.min='0.01'; q.step='0.01'; q.value=it.qty; q.className='form-control form-control-sm cart-qty'; q.style.width='70px'; q.dataset.index=index; const plus=document.createElement('button'); plus.type='button'; plus.className='btn btn-sm btn-outline-secondary ms-1 cart-step'; plus.textContent='+'; plus.dataset.index=index; plus.dataset.delta='1'; qcell.append(minus,q,plus); tr.append(qcell);
+      const price=document.createElement('td'); price.textContent=money(it.price_cents); tr.append(price);
+      const total=document.createElement('td'); total.textContent=money(Math.round(it.qty*it.price_cents)); tr.append(total);
+      const removeCell=document.createElement('td'); const remove=document.createElement('button'); remove.type='button'; remove.className='btn btn-sm btn-outline-danger remove-item'; remove.dataset.index=index; remove.textContent='×'; removeCell.append(remove); tr.append(removeCell); tbody.append(tr);
+    });
+    const t=totals(); $('#subtotal').textContent=money(t.subtotal); $('#totalDue').textContent=money(t.total);
+    $('#discountRow').style.display=t.discount?'':'none'; $('#discountValue').textContent=money(t.discount);
+    const rewardRow=$('#loyaltyDiscountRow'); if(rewardRow){rewardRow.style.display=t.loyaltyDiscount?'':'none';$('#loyaltyDiscountValue').textContent=money(t.loyaltyDiscount);}
+    const redeem=$('redeem_reward'); if(redeem){redeem.disabled=!rewardEligible();if(!rewardEligible())redeem.checked=false;}
+    $('#cartStatus').textContent=currentTable ? 'Held: '+currentTable : 'Walk-in';
+    $('#cartStatus').className=currentTable?'badge bg-warning text-dark':'badge bg-success';
+    updateChange();
+  }
+  function addItem(data,qty){
+    const id=Number(data.id), price=Number(data.price), available=Number(data.available);
+    try {
+      CKCart.add(carts[key()] ||= [], {product_id:id,name:data.name,price_cents:price,available}, qty, available);
+      render();
+    } catch(err) { alert(err.message); }
+  }
+  function changeCartQty(productId, nextQty){
+    const cart=carts[key()]||[]; const item=cart.find(i=>Number(i.product_id)===Number(productId));
+    if(!item) return;
+    const delta=Number(nextQty)-Number(item.qty);
+    try { CKCart.changeQty(cart, productId, delta, Number(item.available)); cartChanged(); }
+    catch(err) { alert(err.message); render(); }
+  }
+  function removeCartItem(productId){ CKCart.remove(carts[key()]||[], productId); cartChanged(); }
+  function updateChange(){
+    const t=totals(), given=Number($('#amount_given').value||0); const totalKsh=t.total/100; const change=given-totalKsh;
+    $('#change_due').value=(given>=totalKsh && $('#payment_method').value==='cash')?money(Math.round(change*100)):'—';
+  }
+  async function fetchJson(url,opts={}){const r=await fetch(url,opts); let data; try{data=await r.json()}catch{throw new Error('Unexpected server response.')} if(!r.ok)throw new Error(data.message||'Request failed');return data;}
+  function persistHeldCart(){
+    if(!currentTable) return Promise.resolve(null);
+    const table=currentTable, snapshot=CKCart.clone(carts[key()]||[]);
+    heldSaveQueue=heldSaveQueue.then(()=>{
+      const form=new FormData();form.append('table_number',table);form.append('cart_json',JSON.stringify(snapshot.map(({product_id,qty})=>({product_id,qty}))));
+      return fetchJson('{{url_for("pos.hold_order")}}',{method:'POST',body:form}).then(data=>{refreshOrders();return data;});
+    }).catch(err=>{console.warn('Held-order autosave failed:',err);return null;});
+    return heldSaveQueue;
+  }
+  function cartChanged(){render();persistHeldCart();}
+  async function refreshOrders(){
+    const list=$('#openOrders'); list.replaceChildren();
+    try{const orders=await fetchJson('{{url_for("pos.open_orders")}}');
+      orders.forEach(o=>{const li=document.createElement('li');li.className='list-group-item d-flex justify-content-between align-items-center';
+        const label=document.createElement('span');label.textContent=(o.table_number||'Held order')+' · '+money(o.subtotal);li.append(label);
+        const actions=document.createElement('div');const load=document.createElement('button');load.className='btn btn-sm btn-primary me-1';load.textContent='Load';load.onclick=()=>loadOrder(o.id,o.table_number);
+        const cancel=document.createElement('button');cancel.className='btn btn-sm btn-outline-danger';cancel.textContent='Cancel';cancel.onclick=()=>cancelOrder(o.id,o.table_number);actions.append(load,cancel);li.append(actions);list.append(li);});
+    }catch(e){console.warn(e);}
+  }
+  async function loadOrder(id,table){
+    if(!table){alert('Held order has no name.');return;}
+    if(currentTable&&currentTable!==table&&(carts[currentTable]||[]).length&&!confirm('Switch away from '+currentTable+'? Save its held order first to avoid losing changes.'))return;
+    try{await heldSaveQueue;const data=await fetchJson(`/order/${id}`);currentTable=table;carts[table]=data.items.map(i=>({product_id:i.product_id,name:i.name,price_cents:i.price_cents,qty:i.qty,available:i.available}));$('#table_number').value=table;render();}
+    catch(e){alert(e.message);}
+  }
+  async function cancelOrder(id,table,ask=true){if(ask&&!confirm('Cancel this held order?'))return;try{const r=await fetch(`/cancel_order/${id}`,{method:'POST'});if(!r.ok)throw new Error('Cancel failed');if(currentTable===table){delete carts[table];currentTable=null;$('#table_number').value='';carts[WALKIN]=[];}refreshOrders();render();}catch(e){alert('Could not cancel order.');}}
+  async function saveHeld(){
+    const table=($('#table_number').value||'').trim(); if(!table){alert('Enter a table or order name.');return;}
+    const items=carts[key()]||[]; if(!items.length){alert('Cart is empty.');return;}
+    const form=new FormData();form.append('table_number',table);form.append('cart_json',JSON.stringify(items.map(({product_id,qty})=>({product_id,qty}))));
+    const ticketWindow=window.open('about:blank','_blank','width=400,height=600');
+    try{await heldSaveQueue;const data=await fetchJson('{{url_for("pos.hold_order")}}',{method:'POST',body:form});
+      currentTable=null;carts[WALKIN]=[];$('#table_number').value='';render();refreshOrders();if(data.print_url&&ticketWindow)ticketWindow.location=data.print_url;else if(ticketWindow)ticketWindow.close();
+    }catch(e){if(ticketWindow)ticketWindow.close();alert(e.message);}
+  }
+  async function checkout(){
+    const items=carts[key()]||[]; if(!items.length){alert('Cart is empty.');return;}
+    const t=totals();const method=$('payment_method').value;const given=Number($('#amount_given').value||0);
+    if(method==='cash' && given<t.total/100){alert('Cash received is less than the amount due.');return;}
+    const form=new FormData();form.append('cart_json',JSON.stringify(items.map(({product_id,qty})=>({product_id,qty}))));form.append('payment_method',method);form.append('mpesa_ref',$('mpesa_ref')?.value||'');form.append('amount_given',method==='cash'?given:t.total/100);form.append('change_due',method==='cash'?given-t.total/100:0);
+    const checkoutTable=(currentTable||$('#table_number').value||'').trim(); if(checkoutTable)form.append('table_number',checkoutTable); if($('discount_rule')?.value)form.append('discount_rule_id',$('discount_rule').value); if($('customer_id')?.value)form.append('customer_id',$('customer_id').value); if($('redeem_reward')?.checked)form.append('redeem_reward','1');
+    // Pre-open the kitchen window on the click gesture to reduce popup blocking.
+    const kitchenWindow=window.open('about:blank','_blank','width=400,height=600');
+    try{await heldSaveQueue;const data=await fetchJson('{{url_for("pos.checkout")}}',{method:'POST',body:form});if(data.status!=='OK')throw new Error(data.message||'Checkout failed');
+      if(data.kitchen_url&&kitchenWindow){kitchenWindow.location=data.kitchen_url;}else if(kitchenWindow){kitchenWindow.close();}
+      carts[key()]=[]; if(currentTable){currentTable=null;$('#table_number').value='';} $('#amount_given').value='';$('#mpesa_ref').value='';if($('#discount_rule'))$('#discount_rule').value='';if($('#customer_id'))$('#customer_id').value='';render();refreshOrders();window.location=data.redirect;
+    }catch(e){if(kitchenWindow)kitchenWindow.close();alert(e.message);}
+  }
+  $('#menuGrid').addEventListener('click',e=>{const btn=e.target.closest('.add-menu-item');if(!btn)return;const card=btn.closest('.menu-card');const qty=Number(card.querySelector('.menu-qty').value||1);addItem({id:btn.dataset.productId,name:btn.dataset.name,price:btn.dataset.price,available:btn.dataset.available},qty);});
+  $('#cartTable').addEventListener('change',e=>{const input=e.target.closest('.cart-qty');if(!input)return;const i=carts[key()][Number(input.dataset.index)];const qty=Number(input.value);if(!i||!Number.isFinite(qty)||qty<=0){render();return;}changeCartQty(i.product_id,qty);});
+  $('#cartTable').addEventListener('click',e=>{const step=e.target.closest('.cart-step');if(step){const item=carts[key()][Number(step.dataset.index)];if(item)changeCartQty(item.product_id,Number(item.qty)+Number(step.dataset.delta));return;}const btn=e.target.closest('.remove-item');if(!btn)return;const item=carts[key()][Number(btn.dataset.index)];if(item)removeCartItem(item.product_id);});
+  $('#clearCartBtn').onclick=async()=>{if(!(carts[key()]||[]).length||!confirm('Clear this cart?'))return;if(currentTable){try{await heldSaveQueue;const orders=await fetchJson('{{url_for("pos.open_orders")}}');const held=orders.find(o=>o.table_number===currentTable);if(held)await cancelOrder(held.id,currentTable,false);else{delete carts[currentTable];currentTable=null;$('#table_number').value='';render();}}catch(err){alert('Could not clear held order: '+err.message);return;}}else{carts[WALKIN]=[];render();}$('#amount_given').value='';$('#change_due').value='';};
+  $('#saveHeldBtn').onclick=saveHeld;$('#checkoutBtn').onclick=checkout;$('#showOrdersBtn').onclick=refreshOrders;
+  $('#switchTableBtn').onclick=async()=>{const table=$('#table_number').value.trim();if(!table){alert('Enter a table/order name first.');return;}if(currentTable&&currentTable!==table&&(carts[currentTable]||[]).length&&!confirm('Switch away from '+currentTable+'? Save its held order first to avoid losing changes.'))return;await heldSaveQueue;const found=await fetchJson(`/order_by_table/${encodeURIComponent(table)}`);currentTable=table;carts[table]=(found.items||[]).map(i=>({...i,available:i.available}));render();};
+  $('#walkinBtn').onclick=async()=>{if(currentTable&&(carts[currentTable]||[]).length&&!confirm('Switch away from '+currentTable+'? Its edits are being autosaved.'))return;await heldSaveQueue;currentTable=null;$('#table_number').value='';render();};
+  $('#payment_method').addEventListener('change',()=>{$('#mpesa_ref_box').style.display=$('#payment_method').value==='mpesa'?'':'none';updateChange();});$('#amount_given').addEventListener('input',updateChange);$('#discount_rule')?.addEventListener('change',render); $('#customer_id')?.addEventListener('change',render); $('#redeem_reward')?.addEventListener('change',render);
+  $('#productSearch').addEventListener('input',()=>{const q=$('#productSearch').value.toLowerCase();document.querySelectorAll('.menu-card-wrap').forEach(el=>{el.style.display=el.textContent.toLowerCase().includes(q)?'':'none';});});
+  // Load held carts once; avoid duplicate hydration and accidental background saves.
+  (async()=>{try{const orders=await fetchJson('{{url_for("pos.open_orders")}}');for(const o of orders){if(!o.table_number)continue;const data=await fetchJson(`/order/${o.id}`);carts[o.table_number]=data.items||[];}render();refreshOrders();}catch(err){console.warn('Held-order hydration:',err);render();}})();
+})();
+</script>
+{% endblock %}

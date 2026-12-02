@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<h4>Sales Report per Item (with Profit)</h4>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <input type="date" name="start" class="form-control" value="{{ start }}">
+  </div>
+  <div class="col-auto">
+    <input type="date" name="end" class="form-control" value="{{ end }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-orange">Filter</button>
+  </div>
+  <div class="col-auto">
+    <a href="{{ url_for('reports.export_items_excel', start=start, end=end) }}" class="btn btn-success">
+      Export to Excel
+    </a>
+  </div>
+</form>
+
+
+<table class="table table-sm table-striped">
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>Unit</th>
+      <th>Total Qty</th>
+      <th>Total Sales (KSh)</th>
+      <th>Total Cost (KSh)</th>
+      <th>Profit (KSh)</th>
+      <th>Margin %</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in results %}
+    <tr>
+      <td>{{ row.name }}</td>
+      <td>{{ row.unit }}</td>
+      <td>{{ '%.3f'|format(row.qty) }}</td>
+      <td>{{ "%.2f"|format(row.sales) }}</td>
+      <td>{{ "%.2f"|format(row.cost) }}</td>
+      <td>{{ "%.2f"|format(row.profit) }}</td>
+      <td>{{ "%.1f"|format(row.margin) }}%</td>
+    </tr>
+    {% endfor %}
+    <tr class="fw-bold table-secondary">
+      <td colspan="3" class="text-end">TOTAL:</td>
+      <td>{{ "%.2f"|format(total_sales) }}</td>
+      <td>{{ "%.2f"|format(total_cost) }}</td>
+      <td>{{ "%.2f"|format(total_profit) }}</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+</table>
+
+{% endblock %}
+

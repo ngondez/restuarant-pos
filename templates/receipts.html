@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<h4>Receipts</h4>
+
+<!-- 🔹 Date range filter -->
+<form method="get" action="{{ url_for('pos.receipts') }}" class="row g-2 mb-3">
+  <div class="col-md-3">
+    <label class="form-label">Start Date</label>
+    <input type="date" name="start" class="form-control" value="{{ start }}">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">End Date</label>
+    <input type="date" name="end" class="form-control" value="{{ end }}">
+  </div>
+  <div class="col-md-2 align-self-end">
+    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+  </div>
+</form>
+
+<table class="table table-sm">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Receipt No</th>
+      <th>Cashier</th>
+      <th>Payment</th>
+      <th>Total</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for o in orders %}
+      <tr>
+        <td>{{ o.ts.strftime("%Y-%m-%d %H:%M") }}</td>
+        <td>{{ o.receipt_no }}</td>
+        <td>{{ o.user.username }}</td>
+        <td>{{ o.payment_method }} {% if o.mpesa_ref %}({{ o.mpesa_ref }}){% endif %}</td>
+        <td>KSh {{ "%.2f"|format(o.total_cents/100) }}</td>
+        <td>
+          <a class="btn btn-sm btn-outline-secondary"
+             href="{{ url_for('pos.receipt', order_id=o.id) }}" target="_blank">View</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted">No receipts found for this period.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

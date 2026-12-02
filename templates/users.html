@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block content %}
+<h4>Users</h4>
+<div class="row">
+  <div class="col-md-9">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Active</th>
+          <th></th>
+          <th></th> <!-- New column for Delete button -->
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <input type="email" name="email" class="form-control form-control-sm"
+                    value="{{ u.email or '' }}" placeholder="optional email">
+            </td>
+            <td>{{ u.id }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.role }}</td>
+            <td>{{ 'yes' if u.active else 'no' }}</td>
+            <td>
+              <form class="d-flex gap-2" method="post" action="{{ url_for('users.update', uid=u.id) }}">
+                <select name="role" class="form-select form-select-sm" style="width:120px">
+                  <option value="admin" {{ 'selected' if u.role=='admin' else '' }}>admin</option>
+                  <option value="clerk" {{ 'selected' if u.role=='clerk' else '' }}>clerk</option>
+                </select>
+                <input type="password" name="password" class="form-control form-control-sm" placeholder="new password">
+                <input type="hidden" name="active" value="1">
+                <button class="btn btn-sm btn-orange">Save</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('users.delete', uid=u.id) }}" onsubmit="return confirm('Are you sure you want to delete user {{ u.username }}?');">
+                <button class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="col-md-3">
+    <h6>Add User</h6>
+    <form method="post" action="{{ url_for('users.create') }}">
+      <div class="mb-2"><input name="username" class="form-control" placeholder="username" required></div>
+      <div class="mb-2"><input type="password" name="password" class="form-control" placeholder="password" required></div>
+      <div class="mb-2">
+        <select name="role" class="form-select">
+          <option value="clerk">clerk</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+      <div class="mb-2"><input name="email" type="email" class="form-control" placeholder="email (optional)"></div>
+
+      <button class="btn btn-orange">Create</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

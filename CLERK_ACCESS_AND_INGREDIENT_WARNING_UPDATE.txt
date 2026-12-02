@@ -1,0 +1,13 @@
+CK's Coffee Shop POS - Clerk Access & Ingredient Warning Update
+
+Changes:
+- Clerk navbar now shows only POS/Sales and Cash Till/Shift (the till is required to open/close a cashier shift).
+- Non-admin dashboard visits redirect to POS.
+- Clerk access to receipt log and inventory exports is blocked; admin-only routes remain protected.
+- POS out-of-ingredients warnings are now clickable/tappable and open a modal listing recipe ingredients that are short, with current available quantity and per-serving requirement.
+- The existing cart, checkout, held-order, and printing code paths were not intentionally changed.
+
+Validation:
+- Python compileall completed successfully.
+- Full pytest suite could not run because Flask is not installed in this environment and package installation could not reach the package index.
+- Browser/touchscreen and printer regression testing remains to be performed locally.

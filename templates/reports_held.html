@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Held Orders</h3>
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Table/Order</th>
+      <th>Subtotal</th>
+      <th>Created</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for o in orders %}
+    <tr>
+      <td>{{ o.id }}</td>
+      <td>{{ o.table_number or "Unnamed" }}</td>
+      <td>{{ cents_to_money(o.subtotal_cents) }}</td>
+      <td>{{ o.ts.strftime("%Y-%m-%d %H:%M") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

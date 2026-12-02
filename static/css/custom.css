@@ -1,0 +1,19 @@
+:root {
+  --orange-500: #ff7a00;
+  --orange-600: #e56f00;
+}
+.bg-orange { background-color: var(--orange-600) !important; }
+.btn-orange { background-color: var(--orange-500); color: #fff; border: none; }
+.btn-orange:hover { background-color: var(--orange-600); color: #fff; }
+
+/* Receipt 80mm style */
+@media print {
+  @page { size: 80mm auto; margin: 5mm; }
+  body { margin: 0; }
+  .receipt { width: 72mm; }
+  nav, .no-print { display: none !important; }
+}
+
+.text-muted {
+    color: #6c787d; /* Or your preferred gray color */
+}

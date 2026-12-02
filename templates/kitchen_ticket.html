@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Kitchen Ticket</title>
+  <style>
+    @media print {
+      @page { margin: 0; size: 80mm auto; } /* adjust to 58mm if needed */
+      body { margin: 0; }
+    }
+    body { font-family: monospace; font-size: 12px; margin: 5px; }
+    h4 { text-align: center; margin: 0 0 5px; font-size: 14px; }
+    p { margin: 2px 0; }
+    hr { border: 1px dashed #000; margin: 5px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; vertical-align: top; }
+    td.qty { text-align: right; }
+  </style>
+</head>
+<body>
+  <h4>Kitchen Order Ticket</h4>
+  <p style="font-weight:bold; text-align:center; font-size:13px;">
+    {{ order_type }}
+  </p>
+  <p>
+    Order: {{ order.table_number or order.receipt_no }}<br>
+    Cashier: {{ order.cashier_name }}<br>
+    Time: {{ order.ts.strftime("%Y-%m-%d %H:%M") }}
+  </p>
+  <hr>
+  <table>
+    <tbody>
+      {% for it in items %}
+        <tr>
+          {% if it.product is defined %}
+            <td>{{ it.product.name }}</td>
+            <td class="qty">{{ it.qty }} {{ it.product.unit }}</td>
+          {% else %}
+            <td>{{ it['product'].name }}</td>
+            <td class="qty">{{ it['qty'] }} {{ it['product'].unit }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <hr>
+  <p style="text-align:center">--- Send to Kitchen ---</p>
+
+  <script>
+    // Auto-print. Browser print dialogs are suppressed only when launched in kiosk-printing mode.
+    window.addEventListener('load', function(){
+      window.print();
+      setTimeout(function(){ window.close(); }, 900);
+    });
+  </script>
+</body>
+</html>

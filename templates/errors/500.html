@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container text-center mt-5">
+  <h1 class="display-4 text-danger">500</h1>
+  <p class="lead">Something went wrong on our end. Don’t worry, it’s not you!</p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-orange">⬅ Back to Home</a>
+</div>
+{% endblock %}

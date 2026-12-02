@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex gap-3 flex-wrap">
+  <div class="card p-3">
+    <h6>Sales Today</h6>
+    <div class="display-6">
+      <p>
+        <strong>KSh {{ "{:,.2f}".format(sales_today_cents / 100) }}</strong><br>
+        <span class="text-muted">{{ "{:,}".format(sales_today_count) }} sales</span>
+      </p>
+    </div>
+
+  </div>
+  <div class="col-md-3">
+  <div class="card p-3">
+    <h6>Expenses Today</h6>
+    <div class="display-6">
+      <p>
+      <strong>KSh {{ "{:,.2f}".format(expenses_today_cents / 100) }}</strong>
+    </p>
+    </div>
+  </div>
+  </div>
+  <div class="card p-3">
+    <h6>Quick Actions</h6>
+    <div class="d-flex gap-2">
+      <a class="btn btn-orange" href="{{ url_for('pos.pos') }}">Open POS</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('backup.manual') }}">Backup Now</a>
+    </div>
+  </div>
+  <div class="mb-3">
+    <form method="post" action="{{ url_for('reports.send_summary') }}">
+      <button class="btn btn-outline-primary">📧 Email Daily Sales Report</button>
+    </form>
+  </div>
+</div>
+
+
+
+{% endblock %}

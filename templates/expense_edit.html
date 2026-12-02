@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<h4>Edit Expense</h4>
+
+<form method="post" class="row g-2">
+  <div class="col-md-3">
+    <label class="form-label">Category</label>
+    <select name="category" class="form-select">
+      {% for c in categories %}
+      <option value="{{ c }}" {% if c == expense.category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Amount (KSh)</label>
+    <input name="amount" type="number" step="0.01" class="form-control" value="{{ expense.amount_cents/100 }}" required>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Paid by</label>
+    <select name="payment_method" class="form-select"><option value="cash" {% if expense.payment_method=='cash' %}selected{% endif %}>Cash</option><option value="mpesa" {% if expense.payment_method=='mpesa' %}selected{% endif %}>M-Pesa</option><option value="other" {% if expense.payment_method=='other' %}selected{% endif %}>Other</option></select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Note</label>
+    <input name="note" class="form-control" value="{{ expense.note }}">
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-orange w-100">Update</button>
+  </div>
+</form>
+
+<a href="{{ url_for('expenses.list_expenses') }}" class="btn btn-link mt-3">← Back to Expenses</a>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="receipt mx-auto" style="max-width:320px">
+  <div class="text-center">
+    <h5 class="mb-0">CK's </h5>
+    <h5>Coffee Shop</h5>
+    <h6> Opp. Olkalou Main Stage</h6>
+    <h6>For Orders Tel: 0706-752-971</h6>
+    <h6>Lipa na M-Pesa: 4205402</h6>
+    <div class="small">Receipt No: {{ order.receipt_no }}</div>
+    <div class="small">Date: {{ order.ts.strftime("%Y-%m-%d %H:%M") }}</div>
+    <div class="small">Cashier: {{ order.cashier_name or order.user.username }}</div>
+    <hr>
+  </div>
+  <table class="table table-sm">
+    <tbody>
+      {% for it in order.items %}
+      <tr>
+        <td>{{ it.product.name }} ({{ it.qty }} {{ it.product.unit }})</td>
+        <td class="text-end">KSh {{ (it.line_total_cents/100) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr>
+            <th colspan="3" class="text-end">Subtotal</th>
+            <th class="text-end">{{ cents_to_money(order.subtotal_cents) }}</th>
+        </tr>
+        {% if order.discount_cents %}<tr><th colspan="3" class="text-end">Promotion Discount</th><th class="text-end">-{{ cents_to_money(order.discount_cents) }}</th></tr>{% endif %}{% if order.loyalty_discount_cents %}<tr><th colspan="3" class="text-end">Loyalty Reward ({{order.loyalty_points_redeemed}} pts)</th><th class="text-end">-{{ cents_to_money(order.loyalty_discount_cents) }}</th></tr>{% endif %}
+        {% if order.payment_method == 'cash' %}<tr><th colspan="3" class="text-end">Amount Given</th><th class="text-end">{{ cents_to_money(order.amount_given_cents) }}</th></tr><tr><th colspan="3" class="text-end">Change Due</th><th class="text-end">{{ cents_to_money(order.change_due_cents) }}</th></tr>{% endif %}
+    </tfoot>
+  </table>
+  <div class="d-flex justify-content-between">
+    <strong>Total</strong><strong>KSh {{ (order.total_cents/100) }}</strong>
+  </div>
+  <div class="mt-2 small">
+    Payment: {{ order.payment_method }} {% if order.mpesa_ref %} ({{ order.mpesa_ref }}){% endif %}
+  </div>
+  <div class="text-center">
+    Thank you for visting us.
+  </div>
+  <div class="text-center mt-3 no-print">
+    <button onclick="window.print()" class="btn btn-orange">Print</button>
+    <a href="{{ url_for('pos.pos') }}" class="btn btn-outline-secondary">New Sale</a>
+  </div>
+</div>
+<script>
+  window.addEventListener('load', function(){
+    window.print();
+  });
+</script>
+{% endblock %}

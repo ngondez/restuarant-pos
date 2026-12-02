@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CK's-POS</title>
+  <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='KGZ-POS.ico') }}">
+
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-orange">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold" href="{{ url_for('dashboard.index') }}">CK's-POS</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav">
+        {% if current_user.is_authenticated %}
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('pos.pos') }}">POS / Sales</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('cafe_admin.till') }}">Cash Till / Shift</a></li>
+          {% if current_user.is_admin() %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('recipes.index') }}">Recipes & Ingredients</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('expenses.list_expenses') }}">Expenses</a></li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Reports</a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ url_for('reports.sales') }}">Sales</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('reports.pl') }}">Profit/Loss</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('reports.items') }}">Itemized Sales (with Profit)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('pos.receipts') }}">Receipts Log</a></li>
+              </ul>
+            </li>
+          {% endif %}
+          {% if current_user.is_admin() %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('cafe_admin.index') }}">Café Admin</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('users.list_users') }}">Users</a></li>
+          {% endif %}
+        </ul>
+        <span class="navbar-text me-3">Hi, {{ current_user.username }}</span>
+        <a class="btn btn-sm btn-light" href="{{ url_for('auth.logout') }}">Logout</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container mt-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category=='success' else 'danger' if category=='danger' else 'info' }} alert-dismissible fade show">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+</body>
+</html>
